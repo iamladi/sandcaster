@@ -281,7 +281,20 @@ describe("createE2BProvider", () => {
 		expect(cmdResult.stderr).toBe("error message");
 	});
 
-	it("rethrows errors without exitCode property", async () => {
+	it("returns a failed command result when the E2B command times out", async () => {
+		const error = new E2BTimeoutError("command exceeded timeoutMs");
+		const commandsRun = vi.fn().mockRejectedValueOnce(error);
+		createMock.mockResolvedValue(makeE2BSandbox({ commandsRun }));
+
+		const result = await createE2BProvider().create({ apiKey: "test-key" });
+		if (!result.ok) throw new Error("unreachable");
+
+		await expect(
+			result.instance.commands.run("sleep 1", { timeoutMs: 50 }),
+		).resolves.toEqual({ stdout: "", stderr: error.message, exitCode: -1 });
+	});
+
+	it("rethrows other errors without an exit code", async () => {
 		const commandsRun = vi
 			.fn()
 			.mockRejectedValueOnce(new Error("Network error"));
