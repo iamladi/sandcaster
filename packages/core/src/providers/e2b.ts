@@ -152,6 +152,9 @@ export function createE2BProvider(): SandboxProvider {
 									exitCode: number;
 								};
 							} catch (err) {
+								if (err instanceof E2BTimeoutError) {
+									return { stdout: "", stderr: err.message, exitCode: -1 };
+								}
 								// E2B throws on non-zero exit — extract result if available
 								const maybeResult = err as {
 									stdout?: string;
